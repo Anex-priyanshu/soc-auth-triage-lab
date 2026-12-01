@@ -1,0 +1,37 @@
+name: Verify SOC lab finding
+on:
+  push:
+    paths: [investigation.sql, .github/workflows/verify-lab.yml]
+  pull_request:
+    paths: [investigation.sql, .github/workflows/verify-lab.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the investigation and compare every result row
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sqlite3
+          from pathlib import Path
+
+          db = sqlite3.connect(":memory:")
+          statements = ""
+          results = []
+          for line in Path("investigation.sql").read_text().splitlines(keepends=True):
+              statements += line
+              if sqlite3.complete_statement(statements):
+                  cursor = db.execute(statements)
+                  if cursor.description:
+                      results.append(cursor.fetchall())
+                  statements = ""
+          assert not statements.strip(), "Unexpected unfinished SQL"
+          expected = [[(5, "sam", "192.0.2.10", "2026-05-01 09:10:00", 3)]]
+          assert results == expected, f"Unexpected findings: {results!r}"
+          PY
