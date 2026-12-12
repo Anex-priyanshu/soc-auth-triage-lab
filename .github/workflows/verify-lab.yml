@@ -30,8 +30,19 @@ jobs:
                   cursor = db.execute(statements)
                   if cursor.description:
                       results.append(cursor.fetchall())
+                      finding_query = statements
                   statements = ""
           assert not statements.strip(), "Unexpected unfinished SQL"
           expected = [[(5, "sam", "192.0.2.10", "2026-05-01 09:10:00", 3)]]
           assert results == expected, f"Unexpected findings: {results!r}"
+
+          # Neither a simultaneous failure nor another user's failure on the same
+          # gateway should increase Sam's count. Reuse the production query.
+          db.executemany(
+              "INSERT INTO auth_events VALUES (?, ?, ?, ?, ?)",
+              [(9, "2026-05-01 09:10:00", "sam", "192.0.2.10", "failure"),
+               (10, "2026-05-01 09:09:00", "lee", "192.0.2.10", "failure")],
+          )
+          boundary_rows = db.execute(finding_query).fetchall()
+          assert boundary_rows == expected[0], f"Boundary regression: {boundary_rows!r}"
           PY
