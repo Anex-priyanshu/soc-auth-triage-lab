@@ -45,4 +45,15 @@ jobs:
           )
           boundary_rows = db.execute(finding_query).fetchall()
           assert boundary_rows == expected[0], f"Boundary regression: {boundary_rows!r}"
+
+          # Lee has one failure on this IP. Only the third should trigger a finding.
+          add_failure = "INSERT INTO auth_events VALUES (?, ?, 'lee', '198.51.100.8', 'failure')"
+          db.execute(add_failure, (11, "2026-05-01 09:10:00"))
+          two_rows = db.execute(finding_query).fetchall()
+          assert two_rows == expected[0], f"Below threshold: {two_rows!r}"
+
+          db.execute(add_failure, (12, "2026-05-01 09:09:00"))
+          lee = (7, "lee", "198.51.100.8", "2026-05-01 09:12:00", 3)
+          three_rows = db.execute(finding_query).fetchall()
+          assert three_rows == expected[0] + [lee], f"At threshold: {three_rows!r}"
           PY
