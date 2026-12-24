@@ -56,4 +56,12 @@ jobs:
           lee = (7, "lee", "198.51.100.8", "2026-05-01 09:12:00", 3)
           three_rows = db.execute(finding_query).fetchall()
           assert three_rows == expected[0] + [lee], f"At threshold: {three_rows!r}"
+
+          # Two successes in the same second must each retain their own failure count.
+          db.execute(
+              "INSERT INTO auth_events VALUES (13, '2026-05-01 09:10:00', 'sam', '192.0.2.10', 'success')"
+          )
+          second_sam = (13, "sam", "192.0.2.10", "2026-05-01 09:10:00", 3)
+          simultaneous = db.execute(finding_query).fetchall()
+          assert simultaneous == expected[0] + [second_sam, lee], f"Same-second successes: {simultaneous!r}"
           PY
