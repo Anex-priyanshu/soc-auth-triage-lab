@@ -36,6 +36,11 @@ jobs:
           expected = [[(5, "sam", "192.0.2.10", "2026-05-01 09:10:00", 3)]]
           assert results == expected, f"Unexpected findings: {results!r}"
 
+          # Match event 5's time and account so only the source IP excludes event 8.
+          db.execute("UPDATE auth_events SET occurred_at = '2026-05-01 09:10:00' WHERE event_id = 8")
+          different_ip = db.execute(finding_query).fetchall()
+          assert different_ip == expected[0], f"Cross-IP match: {different_ip!r}"
+
           # Neither a simultaneous failure nor another user's failure on the same
           # gateway should increase Sam's count. Reuse the production query.
           db.executemany(
