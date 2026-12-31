@@ -69,4 +69,9 @@ jobs:
           second_sam = (13, "sam", "192.0.2.10", "2026-05-01 09:10:00", 3)
           simultaneous = db.execute(finding_query).fetchall()
           assert simultaneous == expected[0] + [second_sam, lee], f"Same-second successes: {simultaneous!r}"
+
+          # Events 6 and 14 share a timestamp but represent separate failed attempts.
+          db.execute(add_failure, (14, "2026-05-01 09:11:00"))
+          four_rows = db.execute(finding_query).fetchall()
+          assert four_rows == expected[0] + [second_sam, (*lee[:4], 4)], f"Above threshold: {four_rows!r}"
           PY
